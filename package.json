@@ -1,0 +1,9 @@
+{
+  "name": "a3fk92kz-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "devDependencies": {
+    "hardhat": "^2.22.2",
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0"
+  }
+}
