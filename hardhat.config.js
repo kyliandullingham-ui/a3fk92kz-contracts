@@ -1,3 +1,3 @@
 require("@nomicfoundation/hardhat-toolbox");
-
-module.exports = { solidity: "0.8.24" };
+// build: 20261202T134649Z
+module.exports = { solidity: "0.8.28" };
