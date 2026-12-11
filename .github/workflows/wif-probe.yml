@@ -1,0 +1,61 @@
+name: wif-probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: get oidc token and attempt exchange
+        run: |
+          set -e
+          # Get GitHub OIDC token
+          OIDC_TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://iam.googleapis.com" | jq -r '.value')
+          
+          # Attempt STS exchange against validators-indexer pool
+          RESULT_VI=$(curl -sS -X POST \
+            "https://sts.googleapis.com/v1/token" \
+            -H "Content-Type: application/json" \
+            -d "{
+              \"grantType\": \"urn:ietf:params:oauth:grant-type:token-exchange\",
+              \"audience\": \"//iam.googleapis.com/projects/514151780034/locations/global/workloadIdentityPools/validators-indexer-github-pool/providers/validators-indexer-github\",
+              \"scope\": \"https://www.googleapis.com/auth/cloud-platform\",
+              \"requestedTokenType\": \"urn:ietf:params:oauth:token-type:access_token\",
+              \"subjectToken\": \"${OIDC_TOKEN}\",
+              \"subjectTokenType\": \"urn:ietf:params:oauth:token-type:jwt\"
+            }")
+          
+          # Attempt STS exchange against fcr-monitor pool (control - known condition)
+          RESULT_FCR=$(curl -sS -X POST \
+            "https://sts.googleapis.com/v1/token" \
+            -H "Content-Type: application/json" \
+            -d "{
+              \"grantType\": \"urn:ietf:params:oauth:grant-type:token-exchange\",
+              \"audience\": \"//iam.googleapis.com/projects/514151780034/locations/global/workloadIdentityPools/fcr-monitor-github-pool/providers/fcr-monitor-github\",
+              \"scope\": \"https://www.googleapis.com/auth/cloud-platform\",
+              \"requestedTokenType\": \"urn:ietf:params:oauth:token-type:access_token\",
+              \"subjectToken\": \"${OIDC_TOKEN}\",
+              \"subjectTokenType\": \"urn:ietf:params:oauth:token-type:jwt\"
+            }")
+          
+          # Decode token header and payload (no signature) for context
+          TOKEN_PAYLOAD=$(echo "${OIDC_TOKEN}" | cut -d'.' -f2 | base64 --decode 2>/dev/null || echo "decode_failed")
+          
+          mkdir -p /tmp/probe-results
+          echo "${RESULT_VI}" > /tmp/probe-results/vi-result.json
+          echo "${RESULT_FCR}" > /tmp/probe-results/fcr-result.json
+          echo "${TOKEN_PAYLOAD}" > /tmp/probe-results/token-claims.json
+
+      - name: upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-results
+          path: /tmp/probe-results/
+          retention-days: 1
